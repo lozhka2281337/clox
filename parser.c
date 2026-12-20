@@ -38,26 +38,26 @@ static Expr *equality(Parser *parser) {
 #endif
 
 	Token op;
-	Expr *expr, *left, *right;
+	Expr *expr, *temp, *right;
 
-	left = comparison(parser);
+	expr = comparison(parser);
 	while (match(parser, BANG_EQUAL) || match(parser, EQUAL_EQUAL)) {
 		op = previous(*parser);
 		right = comparison(parser);
 
 		// TODO hadnle error
-		expr = (Expr *)malloc(sizeof(Expr));
-		expr->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
+		temp = (Expr *)malloc(sizeof(Expr));
+		temp->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
 
-		expr->type = BINARY;
-		expr->as.binary->left = left;
-		expr->as.binary->op = op;
-		expr->as.binary->right = right;
+		temp->type = BINARY;
+		temp->as.binary->left = expr;
+		temp->as.binary->op = op;
+		temp->as.binary->right = right;
 
-		return expr;
+		expr = temp;
 	}
 
-	return left;
+	return expr;
 }
 
 static Expr *comparison(Parser *parser) {
@@ -66,27 +66,27 @@ static Expr *comparison(Parser *parser) {
 #endif
 
 	Token op;
-	Expr *expr, *left, *right;
+	Expr *expr, *temp, *right;
 
-	left = term(parser);
+	expr = term(parser);
 	while (match(parser, GREATER) || match(parser, GREATER_EQUAL) ||
 		   match(parser, LESS) || match(parser, LESS_EQUAL)) {
 		op = previous(*parser);
 		right = term(parser);
 
 		// TODO hadnle error
-		expr = (Expr *)malloc(sizeof(Expr));
-		expr->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
+		temp = (Expr *)malloc(sizeof(temp));
+		temp->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
 
-		expr->type = BINARY;
-		expr->as.binary->left = left;
-		expr->as.binary->op = op;
-		expr->as.binary->right = right;
+		temp->type = BINARY;
+		temp->as.binary->left = expr;
+		temp->as.binary->op = op;
+		temp->as.binary->right = right;
 
-		return expr;
+		expr = temp;
 	}
 
-	return left;
+	return expr;
 }
 
 static Expr *term(Parser *parser) {
@@ -95,26 +95,26 @@ static Expr *term(Parser *parser) {
 #endif
 
 	Token op;
-	Expr *expr, *left, *right;
+	Expr *expr, *temp, *right;
 
-	left = factor(parser);
+	expr = factor(parser);
 	while (match(parser, MINUS) || match(parser, PLUS)) {
 		op = previous(*parser);
 		right = factor(parser);
 
 		// TODO hadnle error
-		expr = (Expr *)malloc(sizeof(Expr));
-		expr->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
+		temp = (Expr *)malloc(sizeof(Expr));
+		temp->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
 
-		expr->type = BINARY;
-		expr->as.binary->left = left;
-		expr->as.binary->op = op;
-		expr->as.binary->right = right;
+		temp->type = BINARY;
+		temp->as.binary->left = expr;
+		temp->as.binary->op = op;
+		temp->as.binary->right = right;
 
-		return expr;
+		expr = temp;
 	}
 
-	return left;
+	return expr;
 }
 
 static Expr *factor(Parser *parser) {
@@ -123,26 +123,26 @@ static Expr *factor(Parser *parser) {
 #endif
 
 	Token op;
-	Expr *expr, *left, *right;
+	Expr *expr, *temp, *right;
 
-	left = unary(parser);
+	expr = unary(parser);
 	while (match(parser, SLASH) || match(parser, STAR)) {
 		op = previous(*parser);
 		right = unary(parser);
 
 		// TODO hadnle error
-		expr = (Expr *)malloc(sizeof(Expr));
-		expr->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
+		temp = (Expr *)malloc(sizeof(Expr));
+		temp->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
 
-		expr->type = BINARY;
-		expr->as.binary->left = left;
-		expr->as.binary->op = op;
-		expr->as.binary->right = right;
+		temp->type = BINARY;
+		temp->as.binary->left = expr;
+		temp->as.binary->op = op;
+		temp->as.binary->right = right;
 
-		return expr;
+		expr = temp;
 	}
 
-	return left;
+	return expr;
 }
 
 static Expr *unary(Parser *parser) {
@@ -158,14 +158,14 @@ static Expr *unary(Parser *parser) {
 
 		// TODO handle error
 		expr = (Expr *)malloc(sizeof(expr));
-		expr->as.unary = (Expr_unary *)malloc(sizeof(Expr_unary *));
+		expr->as.unary = (Expr_unary *)malloc(sizeof(Expr_unary));
 
 		right = unary(parser);
 		expr->as.unary->op = op;
 		expr->type = UNARY;
 		expr->as.unary->right = right;
 
-		return right;
+		return expr;
 	}
 
 	return primary(parser);
@@ -202,17 +202,14 @@ static Expr *primary(Parser *parser) {
 
 		return expr;
 	} else if (match(parser, FALSE)) {
-		expr->type = LITERAL;
 		expr->as.literal->as.flag = 0;
 		expr->as.literal->type = LIT_BOOL;
 		return expr;
 	} else if (match(parser, TRUE)) {
-		expr->type = LITERAL;
 		expr->as.literal->as.flag = 1;
 		expr->as.literal->type = LIT_BOOL;
 		return expr;
 	} else if (match(parser, NIL)) {
-		expr->type = LITERAL;
 		expr->as.literal->type = LIT_NIL;
 		return expr;
 	}
@@ -236,6 +233,7 @@ static Token consume(Parser *parser, Token_type type, char *mes) {
 	}
 
 	// TODO throw error
+	token.type = NIL;
 	return token;
 }
 

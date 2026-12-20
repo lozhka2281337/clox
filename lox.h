@@ -7,6 +7,8 @@
 #include "parser.h"
 #include "expr.h"
 #include "ast_printer.h"
+#include "interpreter.h"
+
 //#include "error_handler.h"
 
 #define START_PROMT_BUF_SIZE 256

@@ -107,20 +107,18 @@ static void scan_token(Scanner *scanner) {
 		case '*': add_token(scanner, STAR, literal);        break;
 
 		case '!':
-				  //add_token(scanner, match(scanner, '=') ? BANG_EQUAL: BANG, literal); break;
 				  if (match(scanner, '=')) {
 					  add_token(scanner, BANG_EQUAL, literal);
 				  } else {
 					  add_token(scanner, BANG, literal);
 				  } break;
 		case '=':
-				  //add_token(scanner, match(scanner, '=') ? EQUAL_EQUAL: EQUAL, literal); break;
 				  if (match(scanner, '=')) {
 					  add_token(scanner, EQUAL_EQUAL, literal);
 				  } else {
 					  add_token(scanner, EQUAL, literal);
 				  } break;
-		case '<': //add_token(scanner, match(scanner, '=') ? LESS_EQUAL    : LESS, literal);
+		case '<':
 				  if (match(scanner, '=')) {
 					  add_token(scanner, LESS_EQUAL, literal);
 				  } else {
@@ -250,7 +248,7 @@ static void string(Scanner *scanner) {
 
 	start = scanner->start;
 	len = scanner->current - start - 2;
-	str = get_substr(*scanner, start, len);
+	str = get_substr(*scanner, start + 1, len);
 	literal.as.str = str;
 
 	add_token(scanner, STRING, literal);

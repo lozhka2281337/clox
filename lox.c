@@ -57,6 +57,7 @@ static void run(char *source) {
 	out = ast_print(expr);
 
 	printf("%s\n", out);
+	interpret(*expr);
 
 	deinit_scanner(&scanner);
 }

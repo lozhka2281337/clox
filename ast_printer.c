@@ -8,6 +8,30 @@ static char *visit_unary(Expr *expr);
 
 static char *str_from_str(char *str);
 static char *str_from_double(double n);
+static char *accept(Expr *expr);
+
+char *ast_print(Expr *expr) {
+	return accept(expr);
+}
+
+char *literal_to_str(Expr_literal expr) {
+	Literal_type lit_type = expr.type;
+
+	if (lit_type == LIT_NIL) {
+		return str_from_str("nil");
+	} else if (lit_type == LIT_NUMBER) {
+		return str_from_double(expr.as.val);
+	} else if (lit_type == LIT_STRING) {
+		return expr.as.str;
+	} else if (lit_type == LIT_BOOL) {
+		if (expr.as.flag == 1) {
+			return str_from_str("true");
+		}
+		return str_from_str("false");
+	}
+
+	return str_from_str("?");
+}
 
 static char *accept(Expr *expr) {
 	switch (expr->type) {
@@ -35,30 +59,11 @@ static char *visit_grouping(Expr *expr) {
 }
 
 static char *visit_literal(Expr *expr) {
-	Literal_type lit_type = expr->as.literal->type;
-
-	if (lit_type == LIT_NIL) {
-		return str_from_str("nil");
-	} else if (lit_type == LIT_NUMBER) {
-		return str_from_double(expr->as.literal->as.val);
-	} else if (lit_type == LIT_STRING) {
-		return expr->as.literal->as.str;
-	} else if (lit_type == LIT_BOOL) {
-		if (expr->as.literal->as.flag == 1) {
-			return str_from_str("true");
-		}
-		return str_from_str("false");
-	}
-
-	return str_from_str("?");
+	return literal_to_str(*expr->as.literal);
 }
 
 static char *visit_unary(Expr *expr) {
 	return parenthesize(expr->as.unary->op.lexeme, expr->as.unary->right, NULL);
-}
-
-char *ast_print(Expr *expr) {
-	return accept(expr);
 }
 
 static char *parenthesize(char *name, ...) {

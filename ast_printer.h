@@ -11,5 +11,6 @@
 #define EXPR_STACK_SIZE 16
 
 char *ast_print(Expr *expr);
+char *literal_to_str(Expr_literal expr);
 
 #endif

@@ -10,6 +10,11 @@ static Expr *factor(Parser *parser);
 static Expr *unary(Parser *parser);
 static Expr *primary(Parser *parser);
 
+static int add_stmt(Parser *parser);
+static Stmt statement(Parser *parser);
+static Stmt print_statement(Parser *parser);
+static Stmt expression_statement(Parser *parser);
+
 static int match(Parser *parser, Token_type type);
 static int check(Parser parser, Token_type type);
 static int is_at_end(Parser parser);
@@ -18,15 +23,78 @@ static Token consume(Parser *parser, Token_type type, char *mes);
 static Token peek(Parser parser);
 static Token previous(Parser parser);
 
-Expr *parse(Parser *parser) {
-	// TODO handler error
-	return expression(parser);
+void parse(Parser *parser) {
+	while (is_at_end(*parser) == 0) {
+		add_stmt(parser);
+	}
 }
 
 void init_parser(Parser *parser, Token *tokens) {
 	parser->tokens = tokens;
 	parser->current = 0;
+
+	parser->stmt_size = START_STMT_ARR_SIZE;
+	parser->stmt_len = 0;
+	parser->statements = malloc(sizeof(Stmt) * parser->stmt_size);
+	// TODO handle error
 }
+
+/* --- Stmt --- */
+
+static int add_stmt(Parser *parser) {
+	Stmt *temp, stmt;
+
+	if (parser->stmt_len == parser->stmt_size) {
+		temp = realloc(parser->statements, parser->stmt_size * 2);
+		// TODO handle error
+		if (temp == NULL) {
+			return 1;
+		}
+
+		parser->statements = temp;
+		parser->stmt_size *= 2;
+	}
+
+	stmt = statement(parser);
+	parser->statements[parser->stmt_len] = stmt;
+	parser->stmt_len++;
+
+	return 0;
+}
+
+static Stmt statement(Parser *parser) {
+	if (match(parser, PRINT)) {
+		return print_statement(parser);
+	}
+
+	return expression_statement(parser);
+}
+
+static Stmt print_statement(Parser *parser) {
+	Stmt stmt;
+	Expr *value = expression(parser);
+
+	consume(parser, SEMICOLON, "Expect ';' after value.");
+
+	stmt.type = STMT_PRINT;
+	stmt.as.s_print.value = value;
+
+	return stmt;
+}
+
+static Stmt expression_statement(Parser *parser) {
+	Stmt stmt;
+	Expr *expr = expression(parser);
+
+	consume(parser, SEMICOLON, "Expect ';' after expression.");
+
+	stmt.type = STMT_EXPR;
+	stmt.as.s_expr.expr = expr;
+
+	return stmt;
+}
+
+/* --- Expr --- */
 
 static Expr *expression(Parser *parser) {
 	return equality(parser);
@@ -218,6 +286,8 @@ static Expr *primary(Parser *parser) {
 	return expr;
 }
 
+/* --- tools --- */
+
 static int match(Parser *parser, Token_type type) {
 	if (check(*parser, type) == 1) {
 		advance(parser);
@@ -233,7 +303,9 @@ static Token consume(Parser *parser, Token_type type, char *mes) {
 	}
 
 	// TODO throw error
+	printf("%s\n", mes);
 	token.type = NIL;
+
 	return token;
 }
 

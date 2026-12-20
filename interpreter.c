@@ -5,35 +5,47 @@ static Expr_literal visit_grouping(Expr_grouping expr);
 static Expr_literal visit_unary(Expr_unary expr);
 static Expr_literal visit_binary(Expr_binary expr);
 
+static void visit_expression_stmt(Stmt_expr stmt);
+static void visit_print_stmt(Stmt_print stmt);
+static void execute(Stmt stmt);
+
 static Expr_literal evaluate(Expr expr);
-static Expr_literal accept(Expr expr);
+static Expr_literal accept_expr(Expr expr);
 static Expr_literal binary_plus(Expr_literal left, Expr_literal right);
 static int is_truthy(Expr_literal expr);
 static int is_equal(Expr_literal left, Expr_literal right);
 
-void interpret(Expr expr) {
-	Expr_literal value = evaluate(expr);
-
-	switch (value.type) {
-		case LIT_NUMBER:
-			printf("%g\n", value.as.val);
-			break;
-		case LIT_STRING:
-			printf("%s\n", value.as.str);
-			break;
-		case LIT_BOOL:
-			if (value.as.flag == 1) {
-				printf("true\n");
-			} else {
-				printf("false\n");
-			}
-			break;
-		default:
-			printf("null\n");
+void interpret(Stmt *statements, int len) {
+	for (int i = 0; i < len; i++) {
+		execute(statements[i]);
 	}
 }
 
-static Expr_literal accept(Expr expr) {
+static void execute(Stmt stmt) {
+	switch (stmt.type) {
+		case STMT_EXPR:
+			visit_expression_stmt(stmt.as.s_expr);
+			break;
+		case STMT_PRINT:
+			visit_print_stmt(stmt.as.s_print);
+			break;
+	}
+}
+
+static void visit_expression_stmt(Stmt_expr stmt) {
+	evaluate(*stmt.expr);
+	// run without return
+}
+
+static void visit_print_stmt(Stmt_print stmt) {
+	Expr_literal value = evaluate(*stmt.value);
+	char *out = literal_to_str(value);
+
+	printf("%s\n", out);
+//	free(out);
+}
+
+static Expr_literal accept_expr(Expr expr) {
 	Expr_literal null_expr;
 	null_expr.type = LIT_NIL;
 
@@ -60,7 +72,7 @@ static Expr_literal visit_grouping(Expr_grouping expr) {
 }
 
 static Expr_literal evaluate(Expr expr) {
-	return accept(expr);
+	return accept_expr(expr);
 }
 
 static Expr_literal visit_unary(Expr_unary expr) {

@@ -4,15 +4,22 @@
 #include "token.h"
 #include "token_type.h"
 #include "expr.h"
+#include "stmt.h"
 
 #include <stdlib.h>
+
+#define START_STMT_ARR_SIZE 512
 
 typedef struct {
 	Token *tokens;
 	int current;
+
+	Stmt *statements;
+	int stmt_size;
+	int stmt_len;
 } Parser;
 
-Expr *parse(Parser *parser);
+void parse(Parser *parser);
 void init_parser(Parser *parser, Token *tokens);
 
 #endif

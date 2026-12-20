@@ -23,7 +23,7 @@ static int read_file(FILE *f, char *buf, long long *buf_size, long long *buf_len
 		return -2;
 	}
 
-	while ((c = fgetc(f)) != EOF && c != '\n') {
+	while ((c = fgetc(f)) != EOF) {
 		if (*buf_len >= *buf_size - 1) {
 			return -1;
 		}
@@ -39,8 +39,7 @@ static int read_file(FILE *f, char *buf, long long *buf_size, long long *buf_len
 
 static void run(char *source) {
 	int error_code;
-	char *out;
-	Expr *expr;
+
 	Scanner scanner;
 	Parser parser;
 
@@ -53,11 +52,13 @@ static void run(char *source) {
 	init_parser(&parser, scanner.tokens);
 	print_tokens(&scanner);
 
-	expr = parse(&parser);
-	out = ast_print(expr);
+	parse(&parser);
+	//out = ast_print(expr);
 
-	printf("%s\n", out);
-	interpret(*expr);
+	//printf("%s\n", out);
+	//interpret(*expr);
+
+	interpret(parser.statements, parser.stmt_len);
 
 	deinit_scanner(&scanner);
 }

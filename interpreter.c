@@ -1,63 +1,86 @@
 #include "interpreter.h"
 
 static Expr_literal visit_literal(Expr_literal expr);
-static Expr_literal visit_grouping(Expr_grouping expr);
-static Expr_literal visit_unary(Expr_unary expr);
-static Expr_literal visit_binary(Expr_binary expr);
+static Expr_literal visit_grouping(Environment *env, Expr_grouping expr);
+static Expr_literal visit_unary(Environment *env, Expr_unary expr);
+static Expr_literal visit_binary(Environment *env, Expr_binary expr);
 
-static void visit_expression_stmt(Stmt_expr stmt);
-static void visit_print_stmt(Stmt_print stmt);
-static void execute(Stmt stmt);
+static void visit_expression_stmt(Environment *env, Stmt_expr stmt);
+static void visit_print_stmt(Environment *env, Stmt_print stmt);
+static void visit_var_stmt(Environment *env, Stmt_var stmt);
+static Expr_literal visit_var_expr(Environment *env, Expr_variable expr);
+static void execute(Environment *env, Stmt stmt);
 
-static Expr_literal evaluate(Expr expr);
-static Expr_literal accept_expr(Expr expr);
+static Expr_literal evaluate(Environment *env, Expr expr);
+static Expr_literal accept_expr(Environment *env, Expr expr);
 static Expr_literal binary_plus(Expr_literal left, Expr_literal right);
 static int is_truthy(Expr_literal expr);
 static int is_equal(Expr_literal left, Expr_literal right);
 
-void interpret(Stmt *statements, int len) {
+void interpret(Environment *env, Stmt *statements, int len) {
 	for (int i = 0; i < len; i++) {
-		execute(statements[i]);
+		execute(env, statements[i]);
 	}
 }
 
-static void execute(Stmt stmt) {
+static void execute(Environment *env, Stmt stmt) {
 	switch (stmt.type) {
 		case STMT_EXPR:
-			visit_expression_stmt(stmt.as.s_expr);
+			visit_expression_stmt(env, stmt.as.s_expr);
 			break;
 		case STMT_PRINT:
-			visit_print_stmt(stmt.as.s_print);
+			visit_print_stmt(env, stmt.as.s_print);
 			break;
+		case STMT_VAR:
+			visit_var_stmt(env, stmt.as.s_var);
+			break;
+		default: break;
 	}
 }
 
-static void visit_expression_stmt(Stmt_expr stmt) {
-	evaluate(*stmt.expr);
+static void visit_expression_stmt(Environment *env, Stmt_expr stmt) {
+	evaluate(env, *stmt.expr);
 	// run without return
 }
 
-static void visit_print_stmt(Stmt_print stmt) {
-	Expr_literal value = evaluate(*stmt.value);
+static void visit_print_stmt(Environment *env, Stmt_print stmt) {
+	Expr_literal value = evaluate(env, *stmt.value);
 	char *out = literal_to_str(value);
 
 	printf("%s\n", out);
-//	free(out);
 }
 
-static Expr_literal accept_expr(Expr expr) {
+static void visit_var_stmt(Environment *env, Stmt_var stmt) {
+	Expr_literal value;
+	// TODO handle error
+	if (stmt.init != NULL) {
+		value = evaluate(env, *stmt.init);
+	} else {
+		value.type = LIT_NIL;
+	}
+
+	env_define(env, stmt.name.lexeme, value);
+}
+
+static Expr_literal visit_var_expr(Environment *env, Expr_variable expr) {
+	return env_get(env, expr.name);
+}
+
+static Expr_literal accept_expr(Environment *env, Expr expr) {
 	Expr_literal null_expr;
 	null_expr.type = LIT_NIL;
 
 	switch (expr.type) {
 		case BINARY:
-			return visit_binary(*expr.as.binary);
+			return visit_binary(env, *expr.as.binary);
 		case GROUPING:
-			return visit_grouping(*expr.as.grouping);
+			return visit_grouping(env, *expr.as.grouping);
 		case LITERAL:
 			return visit_literal(*expr.as.literal);
 		case UNARY:
-			return visit_unary(*expr.as.unary);
+			return visit_unary(env, *expr.as.unary);
+		case VARIABLE:
+			return visit_var_expr(env, *expr.as.variable);
 		default:
 			return null_expr;
 	}
@@ -67,16 +90,16 @@ static Expr_literal visit_literal(Expr_literal expr) {
 	return expr;
 }
 
-static Expr_literal visit_grouping(Expr_grouping expr) {
-	return evaluate(*expr.expr);
+static Expr_literal visit_grouping(Environment *env, Expr_grouping expr) {
+	return evaluate(env, *expr.expr);
 }
 
-static Expr_literal evaluate(Expr expr) {
-	return accept_expr(expr);
+static Expr_literal evaluate(Environment *env, Expr expr) {
+	return accept_expr(env, expr);
 }
 
-static Expr_literal visit_unary(Expr_unary expr) {
-	Expr_literal right = evaluate(*expr.right);
+static Expr_literal visit_unary(Environment *env, Expr_unary expr) {
+	Expr_literal right = evaluate(env, *expr.right);
 
 	switch (expr.op.type) {
 		case BANG:
@@ -105,9 +128,9 @@ static int is_truthy(Expr_literal expr) {
 }
 
 
-static Expr_literal visit_binary(Expr_binary expr) {
-	Expr_literal left = evaluate(*expr.left);
-	Expr_literal right = evaluate(*expr.right);
+static Expr_literal visit_binary(Environment *env, Expr_binary expr) {
+	Expr_literal left = evaluate(env, *expr.left);
+	Expr_literal right = evaluate(env, *expr.right);
 	Expr_literal res;
 
 	// equal

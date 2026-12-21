@@ -7,7 +7,8 @@
 #include "expr.h"
 #include "stmt.h"
 #include "ast_printer.h"
+#include "environment.h"
 
-void interpret(Stmt *statements, int len);
+void interpret(Environment *env, Stmt *statements, int len);
 
 #endif

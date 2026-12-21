@@ -14,6 +14,8 @@ static int add_stmt(Parser *parser);
 static Stmt statement(Parser *parser);
 static Stmt print_statement(Parser *parser);
 static Stmt expression_statement(Parser *parser);
+static Stmt declaration(Parser *parser);
+static Stmt var_declaration(Parser *parser);
 
 static int match(Parser *parser, Token_type type);
 static int check(Parser parser, Token_type type);
@@ -55,11 +57,38 @@ static int add_stmt(Parser *parser) {
 		parser->stmt_size *= 2;
 	}
 
-	stmt = statement(parser);
+	stmt = declaration(parser);
 	parser->statements[parser->stmt_len] = stmt;
 	parser->stmt_len++;
 
 	return 0;
+}
+
+static Stmt declaration(Parser *parser) {
+	if (match(parser, VAR)) {
+		return var_declaration(parser);
+	}
+
+	// TODO syncronize(); 8 char
+
+	return statement(parser);
+}
+
+static Stmt var_declaration(Parser *parser) {
+	Token name = consume(parser, IDENTIFIER, "Expect variable name.");
+	Expr *initializer;
+	Stmt stmt;
+
+	if (match(parser, EQUAL)) {
+		initializer = expression(parser);
+	}
+
+	consume(parser, SEMICOLON, "Expect ';' after variable declaration.");
+	stmt.type = STMT_VAR;
+	stmt.as.s_var.name = name;
+	stmt.as.s_var.init = initializer;
+
+	return stmt;
 }
 
 static Stmt statement(Parser *parser) {
@@ -250,10 +279,21 @@ static Expr *primary(Parser *parser) {
 	if (match(parser, LEFT_PAREN)) {
 		expr = expression(parser);
 		consume(parser, RIGHT_PAREN, "Exprect ')' after expression.");
+
 		return expr;
 	}
 
 	expr = (Expr *)malloc(sizeof(Expr));
+
+	if (match(parser, IDENTIFIER)) {
+		token = previous(*parser);
+		expr->type = VARIABLE;
+		expr->as.variable = (Expr_variable *)malloc(sizeof(Expr_variable));
+		expr->as.variable->name = token;
+
+		return expr;
+	}
+
 	expr->as.literal = (Expr_literal *)malloc(sizeof(Expr_literal));
 	expr->type = LITERAL;
 
@@ -272,13 +312,16 @@ static Expr *primary(Parser *parser) {
 	} else if (match(parser, FALSE)) {
 		expr->as.literal->as.flag = 0;
 		expr->as.literal->type = LIT_BOOL;
+
 		return expr;
 	} else if (match(parser, TRUE)) {
 		expr->as.literal->as.flag = 1;
 		expr->as.literal->type = LIT_BOOL;
+
 		return expr;
 	} else if (match(parser, NIL)) {
 		expr->as.literal->type = LIT_NIL;
+
 		return expr;
 	}
 

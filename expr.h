@@ -6,7 +6,7 @@
 typedef struct Expr Expr;
 
 typedef enum {
-	BINARY, GROUPING, LITERAL, UNARY
+	BINARY, GROUPING, LITERAL, UNARY, VARIABLE
 } Expr_type;
 
 typedef enum {
@@ -37,6 +37,10 @@ typedef struct {
 	Expr *right;
 } Expr_unary;
 
+typedef struct {
+	Token name;
+} Expr_variable;
+
 struct Expr {
 	Expr_type type;
 	union {
@@ -44,6 +48,7 @@ struct Expr {
 		Expr_grouping *grouping;
 		Expr_literal *literal;
 		Expr_unary *unary;
+		Expr_variable *variable;
 	} as;
 };
 

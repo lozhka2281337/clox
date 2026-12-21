@@ -8,6 +8,7 @@
 #include "expr.h"
 #include "ast_printer.h"
 #include "interpreter.h"
+#include "environment.h"
 
 //#include "error_handler.h"
 

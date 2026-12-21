@@ -51,7 +51,7 @@ int init_scanner(Scanner *scanner, char *source) {
 }
 
 void deinit_scanner(Scanner *scanner) {
-	for (int i = 0; i < scanner->arr_token_len; i++) {
+	for (int i = 0; i < (int)scanner->arr_token_len; i++) {
 		if (scanner->tokens[i].type == STRING) {
 			free(scanner->tokens[i].lexeme);
 			free(scanner->tokens[i].literal.as.str);
@@ -83,7 +83,7 @@ void print_tokens(Scanner *scanner) {
 	char str[TOKEN_STR_SIZE];
 
 	printf("--- Tokens ---\n");
-	for (int i = 0; i < scanner->arr_token_len; i++) {
+	for (int i = 0; i < (int)scanner->arr_token_len; i++) {
 		token_to_str(scanner->tokens[i], str, TOKEN_STR_SIZE);
 		printf("%s\n", str);
 	}

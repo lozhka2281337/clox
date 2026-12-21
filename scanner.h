@@ -16,8 +16,8 @@ typedef struct {
 	char *source;
 	// token array
 	Token *tokens;
-	int arr_token_size;
-	int arr_token_len;
+	size_t arr_token_size;
+	size_t arr_token_len;
 
 	int start;
 	int current;

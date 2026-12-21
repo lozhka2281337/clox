@@ -39,9 +39,9 @@ static int read_file(FILE *f, char *buf, long long *buf_size, long long *buf_len
 
 static void run(char *source) {
 	int error_code;
-
 	Scanner scanner;
 	Parser parser;
+	Environment env;
 
 	error_code = init_scanner(&scanner, source);
 	if (error_code != 0) {
@@ -53,12 +53,9 @@ static void run(char *source) {
 	print_tokens(&scanner);
 
 	parse(&parser);
-	//out = ast_print(expr);
 
-	//printf("%s\n", out);
-	//interpret(*expr);
-
-	interpret(parser.statements, parser.stmt_len);
+	init_environment(&env);
+	interpret(&env, parser.statements, parser.stmt_len);
 
 	deinit_scanner(&scanner);
 }

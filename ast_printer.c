@@ -101,8 +101,8 @@ static char *parenthesize(char *name, ...) {
 
 		out[out_ind] = ' ';
 		out_ind++;
-		for (int i = 0; i < (int)strlen(temp); i++) {
-			out[out_ind] = temp[i];
+		for (int j = 0; j < (int)strlen(temp); j++) {
+			out[out_ind] = temp[j];
 			out_ind++;
 		}
 		//free(temp);

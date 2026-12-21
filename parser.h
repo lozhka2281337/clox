@@ -15,8 +15,8 @@ typedef struct {
 	int current;
 
 	Stmt *statements;
-	int stmt_size;
-	int stmt_len;
+	size_t stmt_size;
+	size_t stmt_len;
 } Parser;
 
 void parse(Parser *parser);

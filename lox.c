@@ -50,11 +50,11 @@ static void run(char *source) {
 
 	scan_tokens(&scanner);
 	init_parser(&parser, scanner.tokens);
-	print_tokens(&scanner);
+	//print_tokens(&scanner);
 
 	parse(&parser);
 
-	init_environment(&env);
+	init_environment(&env, NULL);
 	interpret(&env, parser.statements, parser.stmt_len);
 
 	deinit_scanner(&scanner);

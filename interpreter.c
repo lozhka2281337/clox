@@ -10,15 +10,16 @@ static Expr_literal visit_assign_expr(Environment *env, Expr_assign expr);
 static void visit_expression_stmt(Environment *env, Stmt_expr stmt);
 static void visit_print_stmt(Environment *env, Stmt_print stmt);
 static void visit_var_stmt(Environment *env, Stmt_var stmt);
+static void visit_block_stmt(Environment *env, Stmt_block stmt);
 
 static void execute(Environment *env, Stmt stmt);
+static void execute_block(Environment *new_env, Stmt_block stmt);
 
 static Expr_literal evaluate(Environment *env, Expr expr);
 static Expr_literal accept_expr(Environment *env, Expr expr);
 static Expr_literal binary_plus(Expr_literal left, Expr_literal right);
 static int is_truthy(Expr_literal expr);
 static int is_equal(Expr_literal left, Expr_literal right);
-static void assign(Environment *env, Token name, Expr_literal value);
 
 void interpret(Environment *env, Stmt *statements, int len) {
 	for (int i = 0; i < len; i++) {
@@ -37,7 +38,9 @@ static void execute(Environment *env, Stmt stmt) {
 		case STMT_VAR:
 			visit_var_stmt(env, stmt.as.s_var);
 			break;
-		default: break;
+		case STMT_BLOCK:
+			  visit_block_stmt(env, stmt.as.s_block);
+			  break;
 	}
 }
 
@@ -47,8 +50,15 @@ static void visit_expression_stmt(Environment *env, Stmt_expr stmt) {
 }
 
 static void visit_print_stmt(Environment *env, Stmt_print stmt) {
-	Expr_literal value = evaluate(env, *stmt.value);
-	char *out = literal_to_str(value);
+	Expr_literal value;
+	char *out;
+
+	if  (stmt.value == NULL) {
+		return;
+	}
+
+	value = evaluate(env, *stmt.value);
+	out = literal_to_str(value);
 
 	printf("%s\n", out);
 }
@@ -65,6 +75,19 @@ static void visit_var_stmt(Environment *env, Stmt_var stmt) {
 	env_define(env, stmt.name.lexeme, value);
 }
 
+static void visit_block_stmt(Environment *env, Stmt_block stmt) {
+	Environment new_env;
+	init_environment(&new_env, env);
+
+	execute_block(&new_env, stmt);
+}
+
+static void execute_block(Environment *new_env, Stmt_block stmt) {
+	for (int i = 0; i < (int)stmt.count; i++) {
+		execute(new_env, stmt.statements[i]);
+	}
+}
+
 static Expr_literal visit_var_expr(Environment *env, Expr_variable expr) {
 	Expr_literal value;
 	env_get(env, expr.name.lexeme, &value);
@@ -74,22 +97,9 @@ static Expr_literal visit_var_expr(Environment *env, Expr_variable expr) {
 
 static Expr_literal visit_assign_expr(Environment *env, Expr_assign expr) {
 	Expr_literal value = evaluate(env, *expr.value);
-	assign(env, expr.name, value);
+	env_assign(env, expr.name.lexeme, value);
 
 	return value;
-}
-
-static void assign(Environment *env, Token name, Expr_literal value) {
-	Expr_literal found;
-	int res;
-
-	res = env_get(env, name.lexeme, &found);
-	if (res == 0) {
-		env_define(env, name.lexeme, value);
-		return;
-	}
-
-	// TODO RuntimeError(name, "Undefined variable '" + name.lexeme + "'.")
 }
 
 static Expr_literal accept_expr(Environment *env, Expr expr) {

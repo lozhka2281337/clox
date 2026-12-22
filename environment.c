@@ -1,7 +1,8 @@
 #include "environment.h"
 
-int init_environment(Environment *env) {
+int init_environment(Environment *env, Environment *enclosing) {
 	int res = map_init(&env->values);
+	env->enclosing = enclosing;
 	return res;
 }
 
@@ -33,6 +34,30 @@ int env_get(Environment *env, const char *name, Expr_literal *value) {
 		return 0;
 	}
 
-	// TODO "Undefined variable '" + name+ "'/:");
+	if (env->enclosing != NULL) {
+		res = env_get(env->enclosing, name, value);
+		return res;
+	}
+
+	// TODO "Undefined variable '" + name + "'.");
+	return 1;
+}
+
+int env_assign(Environment *env, const char *name, Expr_literal value) {
+	Expr_literal found;
+	int res;
+
+	res = env_get(env, name, &found);
+	if (res == 0) {
+		env_define(env, name, value);
+		return 0;
+	}
+
+	if (env->enclosing != NULL) {
+		res = env_assign(env->enclosing, name, value);
+		return res;
+	}
+
+	// TODO RuntimeError(name, "Undefined variable '" + name + "'.")
 	return 1;
 }

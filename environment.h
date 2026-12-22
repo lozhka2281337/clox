@@ -6,13 +6,14 @@
 #include "expr.h"
 #include "map.h"
 
-typedef struct {
-	// map<char *, Expr_literal>
+typedef struct Environment {
+	struct Environment *enclosing;
 	Map values;
 } Environment;
 
-int init_environment(Environment *env);
+int init_environment(Environment *env, Environment *enclosing);
 int env_define(Environment *env, const char *name, Expr_literal value);
 int env_get(Environment *env, const char *name, Expr_literal *value);
+int env_assign(Environment *env, const char *name, Expr_literal value);
 
 #endif

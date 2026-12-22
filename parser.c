@@ -18,6 +18,7 @@ static Stmt expression_statement(Parser *parser);
 static Stmt declaration(Parser *parser);
 static Stmt var_declaration(Parser *parser);
 
+static int block(Parser *parser, Stmt **statements, size_t *capacity, size_t *count);
 static int match(Parser *parser, Token_type type);
 static int check(Parser parser, Token_type type);
 static int is_at_end(Parser parser);
@@ -93,8 +94,19 @@ static Stmt var_declaration(Parser *parser) {
 }
 
 static Stmt statement(Parser *parser) {
+	Stmt stmt, *statements;
+	size_t count = 0, capacity = 0;
+
 	if (match(parser, PRINT)) {
 		return print_statement(parser);
+	} else if (match(parser, LEFT_BRACE)) {
+		block(parser, &statements, &count, &capacity);
+		stmt.type = STMT_BLOCK;
+		stmt.as.s_block.statements = statements;
+		stmt.as.s_block.capacity = capacity;
+		stmt.as.s_block.count = count;
+
+		return stmt;
 	}
 
 	return expression_statement(parser);
@@ -122,6 +134,34 @@ static Stmt expression_statement(Parser *parser) {
 	stmt.as.s_expr.expr = expr;
 
 	return stmt;
+}
+
+static int block(Parser *parser, Stmt **statements, size_t *capacity, size_t *count) {
+	Stmt *temp;
+
+	*capacity = START_STMT_BLOCK_SIZE;
+	*count = 0;
+	*statements = (Stmt *)malloc(sizeof(Stmt) * (*capacity));
+
+	while (check(*parser, RIGHT_BRACE) == 0 && is_at_end(*parser) == 0) {
+		Stmt stmt = declaration(parser);
+		if (*count >= *capacity) {
+			temp = realloc(*statements, sizeof(Stmt) * (*capacity) * 2);
+			// TODO handle error
+			if (temp == NULL) {
+				return 1;
+			}
+
+			*statements = temp;
+			(*capacity) *= 2;
+		}
+
+		(*statements)[*count] = stmt;
+		(*count)++;
+	}
+
+	consume(parser, RIGHT_BRACE, "Expect '}' after block.");
+	return 0;
 }
 
 /* --- Expr --- */

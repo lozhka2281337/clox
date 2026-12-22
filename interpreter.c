@@ -4,11 +4,13 @@ static Expr_literal visit_literal(Expr_literal expr);
 static Expr_literal visit_grouping(Environment *env, Expr_grouping expr);
 static Expr_literal visit_unary(Environment *env, Expr_unary expr);
 static Expr_literal visit_binary(Environment *env, Expr_binary expr);
+static Expr_literal visit_var_expr(Environment *env, Expr_variable expr);
+static Expr_literal visit_assign_expr(Environment *env, Expr_assign expr);
 
 static void visit_expression_stmt(Environment *env, Stmt_expr stmt);
 static void visit_print_stmt(Environment *env, Stmt_print stmt);
 static void visit_var_stmt(Environment *env, Stmt_var stmt);
-static Expr_literal visit_var_expr(Environment *env, Expr_variable expr);
+
 static void execute(Environment *env, Stmt stmt);
 
 static Expr_literal evaluate(Environment *env, Expr expr);
@@ -16,6 +18,7 @@ static Expr_literal accept_expr(Environment *env, Expr expr);
 static Expr_literal binary_plus(Expr_literal left, Expr_literal right);
 static int is_truthy(Expr_literal expr);
 static int is_equal(Expr_literal left, Expr_literal right);
+static void assign(Environment *env, Token name, Expr_literal value);
 
 void interpret(Environment *env, Stmt *statements, int len) {
 	for (int i = 0; i < len; i++) {
@@ -63,7 +66,30 @@ static void visit_var_stmt(Environment *env, Stmt_var stmt) {
 }
 
 static Expr_literal visit_var_expr(Environment *env, Expr_variable expr) {
-	return env_get(env, expr.name);
+	Expr_literal value;
+	env_get(env, expr.name.lexeme, &value);
+
+	return value;
+}
+
+static Expr_literal visit_assign_expr(Environment *env, Expr_assign expr) {
+	Expr_literal value = evaluate(env, *expr.value);
+	assign(env, expr.name, value);
+
+	return value;
+}
+
+static void assign(Environment *env, Token name, Expr_literal value) {
+	Expr_literal found;
+	int res;
+
+	res = env_get(env, name.lexeme, &found);
+	if (res == 0) {
+		env_define(env, name.lexeme, value);
+		return;
+	}
+
+	// TODO RuntimeError(name, "Undefined variable '" + name.lexeme + "'.")
 }
 
 static Expr_literal accept_expr(Environment *env, Expr expr) {
@@ -81,9 +107,11 @@ static Expr_literal accept_expr(Environment *env, Expr expr) {
 			return visit_unary(env, *expr.as.unary);
 		case VARIABLE:
 			return visit_var_expr(env, *expr.as.variable);
-		default:
-			return null_expr;
+		case ASSIGN:
+			return visit_assign_expr(env, *expr.as.assign);
 	}
+
+	return null_expr;
 }
 
 static Expr_literal visit_literal(Expr_literal expr) {

@@ -3,6 +3,7 @@
 // TODO handle error ((Expr *)malloc)
 
 static Expr *expression(Parser *parser);
+static Expr *assignment(Parser *parser);
 static Expr *equality(Parser *parser);
 static Expr *comparison(Parser *parser);
 static Expr *term(Parser *parser);
@@ -126,7 +127,36 @@ static Stmt expression_statement(Parser *parser) {
 /* --- Expr --- */
 
 static Expr *expression(Parser *parser) {
-	return equality(parser);
+	return assignment(parser);
+}
+
+static Expr *assignment(Parser *parser) {
+	Token equals, name;
+	Expr *expr, *value;
+
+	expr = equality(parser);
+
+	if (match(parser, EQUAL)) {
+		equals = previous(*parser);
+		value = assignment(parser);
+
+		if (expr->type == VARIABLE) {
+			name = expr->as.variable->name;
+
+			expr = (Expr *)malloc(sizeof(Expr));
+			expr->as.assign = (Expr_assign *)malloc(sizeof(Expr_assign));
+			// TODO handle error
+			expr->type = ASSIGN;
+			expr->as.assign->name = name;
+			expr->as.assign->value = value;
+
+			return expr;
+		}
+
+		// TODO error(equals, "Invalid assignment target.");
+	}
+
+	return expr;
 }
 
 static Expr *equality(Parser *parser) {

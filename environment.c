@@ -44,12 +44,12 @@ int env_get(Environment *env, const char *name, Expr_literal *value) {
 }
 
 int env_assign(Environment *env, const char *name, Expr_literal value) {
-	Expr_literal found;
+	Expr_literal *found;
 	int res;
 
-	res = env_get(env, name, &found);
-	if (res == 0) {
-		env_define(env, name, value);
+	res = map_get(env->values, name, (void **)&found);
+	if (res == 0 && found != NULL) {
+		*found = value;
 		return 0;
 	}
 

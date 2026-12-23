@@ -18,6 +18,7 @@ static Stmt statement(Parser *parser);
 static Stmt print_statement(Parser *parser);
 static Stmt expression_statement(Parser *parser);
 static Stmt if_statement(Parser *parser);
+static Stmt while_statement(Parser *parser);
 static Stmt declaration(Parser *parser);
 static Stmt var_declaration(Parser *parser);
 
@@ -106,8 +107,11 @@ static Stmt statement(Parser *parser) {
 	} else if (match(parser, PRINT)) {
 		stmt = print_statement(parser);
 		return stmt;
+	} else if (match(parser, WHILE)) {
+		stmt = while_statement(parser);
+		return stmt;
 	} else if (match(parser, LEFT_BRACE)) {
-		block(parser, &statements, &count, &capacity);
+		block(parser, &statements, &capacity, &count);
 		stmt.type = STMT_BLOCK;
 		stmt.as.s_block.statements = statements;
 		stmt.as.s_block.capacity = capacity;
@@ -152,6 +156,24 @@ static Stmt print_statement(Parser *parser) {
 
 	stmt.type = STMT_PRINT;
 	stmt.as.s_print.value = value;
+
+	return stmt;
+}
+
+static Stmt while_statement(Parser *parser) {
+	Expr *condition;
+	Stmt body, stmt;
+
+	consume (parser, LEFT_PAREN, "Expect '(' after 'while'.'");
+	condition = expression(parser);
+	consume(parser, RIGHT_PAREN, "Expect ')' after condition.");
+	body = statement(parser);
+
+	stmt.type = STMT_WHILE;
+	stmt.as.s_while.condition = condition;
+	stmt.as.s_while.body = (Stmt *)malloc(sizeof(Stmt));
+	// TODO handle error
+	*stmt.as.s_while.body = body;
 
 	return stmt;
 }

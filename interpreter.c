@@ -13,6 +13,7 @@ static void visit_print_stmt(Environment *env, Stmt_print stmt);
 static void visit_var_stmt(Environment *env, Stmt_var stmt);
 static void visit_block_stmt(Environment *env, Stmt_block stmt);
 static void visit_if_stmt(Environment *env, Stmt_if stmt);
+static void visit_while_stmt(Environment *env, Stmt_while stmt);
 
 static void execute(Environment *env, Stmt stmt);
 static void execute_block(Environment *new_env, Stmt_block stmt);
@@ -46,6 +47,9 @@ static void execute(Environment *env, Stmt stmt) {
 		case STMT_IF:
 			  visit_if_stmt(env, stmt.as.s_if);
 			  break;
+		case STMT_WHILE:
+			  visit_while_stmt(env, stmt.as.s_while);
+			  break;
 	}
 }
 
@@ -56,6 +60,12 @@ static void visit_if_stmt(Environment *env, Stmt_if stmt) {
 		execute(env, *stmt.then_branch);
 	} else {
 		execute(env, *stmt.else_branch);
+	}
+}
+
+static void visit_while_stmt(Environment *env, Stmt_while stmt) {
+	while (is_truthy(evaluate(env, *stmt.condition))) {
+		execute(env, *stmt.body);
 	}
 }
 

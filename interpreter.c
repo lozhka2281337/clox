@@ -11,6 +11,7 @@ static void visit_expression_stmt(Environment *env, Stmt_expr stmt);
 static void visit_print_stmt(Environment *env, Stmt_print stmt);
 static void visit_var_stmt(Environment *env, Stmt_var stmt);
 static void visit_block_stmt(Environment *env, Stmt_block stmt);
+static void visit_if_stmt(Environment *env, Stmt_if stmt);
 
 static void execute(Environment *env, Stmt stmt);
 static void execute_block(Environment *new_env, Stmt_block stmt);
@@ -41,6 +42,19 @@ static void execute(Environment *env, Stmt stmt) {
 		case STMT_BLOCK:
 			  visit_block_stmt(env, stmt.as.s_block);
 			  break;
+		case STMT_IF:
+			  visit_if_stmt(env, stmt.as.s_if);
+			  break;
+	}
+}
+
+
+static void visit_if_stmt(Environment *env, Stmt_if stmt) {
+	Expr_literal expr = evaluate(env, *stmt.condition);
+	if (is_truthy(expr) == 1) {
+		execute(env, *stmt.then_branch);
+	} else {
+		execute(env, *stmt.else_branch);
 	}
 }
 

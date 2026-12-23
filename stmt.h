@@ -9,7 +9,7 @@
 typedef struct Stmt Stmt;
 
 typedef enum {
-	STMT_PRINT, STMT_EXPR, STMT_VAR, STMT_BLOCK
+	STMT_PRINT, STMT_EXPR, STMT_VAR, STMT_BLOCK, STMT_IF
 } Stmt_type;
 
 typedef struct {
@@ -31,6 +31,12 @@ typedef struct {
 	size_t count;
 } Stmt_block;
 
+typedef struct {
+	Expr *condition;
+	Stmt *then_branch;
+	Stmt *else_branch;
+} Stmt_if;
+
 struct Stmt {
 	Stmt_type type;
 	union {
@@ -38,6 +44,7 @@ struct Stmt {
 		Stmt_expr s_expr;
 		Stmt_var s_var;
 		Stmt_block s_block;
+		Stmt_if s_if;
 	} as;
 };
 

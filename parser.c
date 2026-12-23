@@ -15,6 +15,7 @@ static int add_stmt(Parser *parser);
 static Stmt statement(Parser *parser);
 static Stmt print_statement(Parser *parser);
 static Stmt expression_statement(Parser *parser);
+static Stmt if_statement(Parser *parser);
 static Stmt declaration(Parser *parser);
 static Stmt var_declaration(Parser *parser);
 
@@ -97,8 +98,12 @@ static Stmt statement(Parser *parser) {
 	Stmt stmt, *statements;
 	size_t count = 0, capacity = 0;
 
-	if (match(parser, PRINT)) {
-		return print_statement(parser);
+	if (match(parser, IF)) {
+		stmt = if_statement(parser);
+		return stmt;
+	} else if (match(parser, PRINT)) {
+		stmt = print_statement(parser);
+		return stmt;
 	} else if (match(parser, LEFT_BRACE)) {
 		block(parser, &statements, &count, &capacity);
 		stmt.type = STMT_BLOCK;
@@ -110,6 +115,31 @@ static Stmt statement(Parser *parser) {
 	}
 
 	return expression_statement(parser);
+}
+
+static Stmt if_statement(Parser *parser) {
+	Expr *condition;
+	Stmt stmt, then_branch, else_branch = {0};
+
+	consume(parser, LEFT_PAREN, "Expect '(' after 'if'.");
+	condition = expression(parser);
+	consume(parser, RIGHT_PAREN, "Expect ')' after 'if'.");
+	then_branch = statement(parser);
+
+	if (match(parser, ELSE)) {
+		else_branch = statement(parser);
+		stmt.as.s_if.else_branch = (Stmt* )malloc(sizeof(Stmt));
+	}
+
+	stmt.as.s_if.then_branch = (Stmt* )malloc(sizeof(Stmt));
+	// TODO handle error
+
+	stmt.type = STMT_IF;
+	stmt.as.s_if.condition = condition;
+	*stmt.as.s_if.then_branch = then_branch;
+	*stmt.as.s_if.else_branch = else_branch;
+
+	return stmt;
 }
 
 static Stmt print_statement(Parser *parser) {

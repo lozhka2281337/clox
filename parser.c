@@ -4,6 +4,8 @@
 
 static Expr *expression(Parser *parser);
 static Expr *assignment(Parser *parser);
+static Expr *or(Parser *parser);
+static Expr *and(Parser *parser);
 static Expr *equality(Parser *parser);
 static Expr *comparison(Parser *parser);
 static Expr *term(Parser *parser);
@@ -129,6 +131,7 @@ static Stmt if_statement(Parser *parser) {
 	if (match(parser, ELSE)) {
 		else_branch = statement(parser);
 		stmt.as.s_if.else_branch = (Stmt* )malloc(sizeof(Stmt));
+		*stmt.as.s_if.else_branch = else_branch;
 	}
 
 	stmt.as.s_if.then_branch = (Stmt* )malloc(sizeof(Stmt));
@@ -137,7 +140,6 @@ static Stmt if_statement(Parser *parser) {
 	stmt.type = STMT_IF;
 	stmt.as.s_if.condition = condition;
 	*stmt.as.s_if.then_branch = then_branch;
-	*stmt.as.s_if.else_branch = else_branch;
 
 	return stmt;
 }
@@ -204,7 +206,7 @@ static Expr *assignment(Parser *parser) {
 	Token equals, name;
 	Expr *expr, *value;
 
-	expr = equality(parser);
+	expr = or(parser);
 
 	if (match(parser, EQUAL)) {
 		equals = previous(*parser);
@@ -224,6 +226,53 @@ static Expr *assignment(Parser *parser) {
 		}
 
 		// TODO error(equals, "Invalid assignment target.");
+	}
+
+	return expr;
+}
+
+static Expr *or(Parser *parser) {
+	Token operator;
+	Expr *expr, *right, *temp;
+
+	expr = and(parser);
+
+	while (match(parser, OR)) {
+		operator = previous(*parser);
+		right = and(parser);
+
+		temp = (Expr *)malloc(sizeof(Expr));
+		temp->as.logical = (Expr_logical *)malloc(sizeof(Expr_logical));
+		// TODO handle error
+		temp->type = LOGICAL;
+		temp->as.logical->left = expr;
+		temp->as.logical->op = operator;
+		temp->as.logical->right = right;
+
+		expr = temp;
+	}
+
+	return expr;
+}
+
+static Expr *and(Parser *parser) {
+	Token operator;
+	Expr *expr, *right, *temp;
+
+	expr = equality(parser);
+	while (match(parser, AND)) {
+		operator = previous(*parser);
+		right = equality(parser);
+
+		temp = (Expr *)malloc(sizeof(Expr));
+		temp->as.logical = (Expr_logical *)malloc(sizeof(Expr_logical));
+		// TODO handle error
+		temp->type = LOGICAL;
+		temp->as.logical->left = expr;
+		temp->as.logical->op = operator;
+		temp->as.logical->right = right;
+
+		expr = temp;
 	}
 
 	return expr;

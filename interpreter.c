@@ -6,6 +6,7 @@ static Expr_literal visit_unary(Environment *env, Expr_unary expr);
 static Expr_literal visit_binary(Environment *env, Expr_binary expr);
 static Expr_literal visit_var_expr(Environment *env, Expr_variable expr);
 static Expr_literal visit_assign_expr(Environment *env, Expr_assign expr);
+static Expr_literal visit_logical_expr(Environment *env, Expr_logical expr);
 
 static void visit_expression_stmt(Environment *env, Stmt_expr stmt);
 static void visit_print_stmt(Environment *env, Stmt_print stmt);
@@ -116,6 +117,22 @@ static Expr_literal visit_assign_expr(Environment *env, Expr_assign expr) {
 	return value;
 }
 
+static Expr_literal visit_logical_expr(Environment *env, Expr_logical expr) {
+	Expr_literal left = evaluate(env, *expr.left);
+
+	if (expr.op.type == OR) {
+		if (is_truthy(left)) {
+			return left;
+		}
+	} else {
+		if (is_truthy(left) == 0) {
+			return left;
+		}
+	}
+
+	return evaluate(env, *expr.right);
+}
+
 static Expr_literal accept_expr(Environment *env, Expr expr) {
 	Expr_literal null_expr;
 	null_expr.type = LIT_NIL;
@@ -133,6 +150,8 @@ static Expr_literal accept_expr(Environment *env, Expr expr) {
 			return visit_var_expr(env, *expr.as.variable);
 		case ASSIGN:
 			return visit_assign_expr(env, *expr.as.assign);
+		case LOGICAL:
+			return visit_logical_expr(env, *expr.as.logical);
 	}
 
 	return null_expr;
@@ -178,7 +197,6 @@ static int is_truthy(Expr_literal expr) {
 	}
 	return 1;
 }
-
 
 static Expr_literal visit_binary(Environment *env, Expr_binary expr) {
 	Expr_literal left = evaluate(env, *expr.left);

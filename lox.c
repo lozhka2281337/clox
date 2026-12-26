@@ -91,7 +91,6 @@ static int run_file(const char *path) {
 	return 0;
 }
 
-// TODO read from stdin/file
 static int read_line(char **buf,  int *buf_size, int *buf_len) {
 	char *temp;
 	int c;

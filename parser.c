@@ -18,6 +18,7 @@ static Stmt statement(Parser *parser);
 static Stmt print_statement(Parser *parser);
 static Stmt expression_statement(Parser *parser);
 static Stmt if_statement(Parser *parser);
+static Stmt for_statement(Parser *parser);
 static Stmt while_statement(Parser *parser);
 static Stmt declaration(Parser *parser);
 static Stmt var_declaration(Parser *parser);
@@ -101,7 +102,10 @@ static Stmt statement(Parser *parser) {
 	Stmt stmt, *statements;
 	size_t count = 0, capacity = 0;
 
-	if (match(parser, IF)) {
+	if (match(parser, FOR)) {
+		stmt = for_statement(parser);
+		return stmt;
+	} else if (match(parser, IF)) {
 		stmt = if_statement(parser);
 		return stmt;
 	} else if (match(parser, PRINT)) {
@@ -121,6 +125,105 @@ static Stmt statement(Parser *parser) {
 	}
 
 	return expression_statement(parser);
+}
+
+static Stmt for_statement_increment(Stmt body, Expr *increment) {
+	Stmt block;
+
+	block.type = STMT_BLOCK;
+	block.as.s_block.statements = malloc(sizeof(Stmt) * 2);
+	// TODO handle error
+	block.as.s_block.capacity = 2;
+	block.as.s_block.count = 2;
+
+	block.as.s_block.statements[0] = body;
+	block.as.s_block.statements[1].type = STMT_EXPR;
+	block.as.s_block.statements[1].as.s_expr.expr = increment;
+
+	return block;
+}
+
+static Expr *for_statement_true_condition() {
+	Expr *condition;
+
+	condition = malloc(sizeof(Expr));
+	// TODO handle error
+	condition->type = LITERAL;
+	condition->as.literal = malloc(sizeof(Expr_literal));
+	// TODO handle error
+	condition->as.literal->as.flag = 1;
+	condition->as.literal->type = LIT_BOOL;
+
+	return condition;
+}
+
+static Stmt for_statement_initializer(Stmt body, Stmt initializer) {
+	Stmt outer_block = {0};
+
+	outer_block.type = STMT_BLOCK;
+	outer_block.as.s_block.statements = malloc(sizeof(Stmt) * 2);
+	// TODO handle error
+	outer_block.as.s_block.capacity = 2;
+	outer_block.as.s_block.count = 2;
+
+	outer_block.as.s_block.statements[0] = initializer;
+	outer_block.as.s_block.statements[1] = body;
+
+	return outer_block;
+}
+
+static Stmt for_statement_body(Expr *condition, Stmt body) {
+	Stmt while_stmt;
+
+	while_stmt.type = STMT_WHILE;
+	while_stmt.as.s_while.condition = condition;
+	while_stmt.as.s_while.body = malloc(sizeof(Stmt));
+	// TODO handle error
+	*while_stmt.as.s_while.body = body;
+
+	return while_stmt;
+}
+
+static Stmt for_statement(Parser *parser) {
+	Expr *condition = NULL, *increment = NULL;
+	Stmt initializer = {0}, body = {0};
+	int has_initializer = 0;
+
+	consume(parser, LEFT_PAREN, "Expect '(' after 'for'.");
+
+	if (match(parser, SEMICOLON)) {
+		has_initializer = 0;
+	} else if (match(parser, VAR)) {
+		initializer = var_declaration(parser);
+		has_initializer = 1;
+	} else {
+		initializer = expression_statement(parser);
+		has_initializer = 1;
+	}
+
+	if (check(*parser, SEMICOLON) == 0) {
+		condition = expression(parser);
+	}
+	consume(parser, SEMICOLON, "Expect ';' after loop condition.");
+
+	if (check(*parser, RIGHT_PAREN) == 0) {
+		increment = expression(parser);
+	}
+	consume(parser, RIGHT_PAREN, "Expect ')' after for clauses.");
+
+	body = statement(parser);
+	if (increment != NULL) {
+		body = for_statement_increment(body, increment);
+	}
+	if (condition == NULL) {
+		condition = for_statement_true_condition();
+	}
+	body = for_statement_body(condition, body);
+	if (has_initializer) {
+		body = for_statement_initializer(body, initializer);
+	}
+
+	return body;
 }
 
 static Stmt if_statement(Parser *parser) {

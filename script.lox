@@ -1,1 +1,28 @@
-(5 + 3) * 2 == 16
+print 2 + 2 * 9 - 21 * 7 / 2;
+
+{
+	print "while cycle";
+	var count = 0;
+	while (count < 5) {
+		print count;
+		count = count + 1;
+	}
+
+	print "for cycle";
+	for (var i = 1; i < 5; i = i + 1) {
+		print i;
+	}
+
+	bob = nil;
+	if (1 or "123") {
+		print "hello, bob";
+	} else {
+		print "nah, bob";
+	}
+
+	if (false and "123") {
+		print "hello, bob";
+	} else {
+		print "nah, bob";
+	}
+}

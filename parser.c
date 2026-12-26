@@ -18,10 +18,15 @@ static Stmt statement(Parser *parser);
 static Stmt print_statement(Parser *parser);
 static Stmt expression_statement(Parser *parser);
 static Stmt if_statement(Parser *parser);
-static Stmt for_statement(Parser *parser);
 static Stmt while_statement(Parser *parser);
 static Stmt declaration(Parser *parser);
 static Stmt var_declaration(Parser *parser);
+
+static Stmt for_statement(Parser *parser);
+static Stmt for_statement_increment(Stmt body, Expr *increment);
+static Expr *for_statement_true_condition();
+static Stmt for_statement_initializer(Stmt body, Stmt initializer);
+static Stmt for_statement_body(Expr *condition, Stmt body);
 
 static int block(Parser *parser, Stmt **statements, size_t *capacity, size_t *count);
 static int match(Parser *parser, Token_type type);
@@ -446,7 +451,7 @@ static Expr *comparison(Parser *parser) {
 		right = term(parser);
 
 		// TODO hadnle error
-		temp = (Expr *)malloc(sizeof(temp));
+		temp = (Expr *)malloc(sizeof(*temp));
 		temp->as.binary = (Expr_binary *)malloc(sizeof(Expr_binary));
 
 		temp->type = BINARY;

@@ -3,7 +3,7 @@
 
 #include "token_type.h"
 #include "token.h"
-//#include "error_handler.h"
+#include "lox_error.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -22,8 +22,7 @@ typedef struct {
 	int start;
 	int current;
 	int line;
-
-	void (*scan_token)();
+	int error_code;
 } Scanner;
 
 typedef struct {
@@ -33,7 +32,7 @@ typedef struct {
 
 int init_scanner(Scanner *scanner, char *source);
 void deinit_scanner(Scanner *scanner);
-void scan_tokens(Scanner *scanner);
+int scan_tokens(Scanner *scanner);
 void print_tokens(Scanner *scanner);
 
 Token_type find_keyword(char *key);

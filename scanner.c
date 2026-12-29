@@ -38,6 +38,7 @@ static const keyword keywords[] = {
 
 int init_scanner(Scanner *scanner, char *source) {
 	scanner->source = source;
+	scanner->error_code = 0;
 	scanner->tokens = malloc(sizeof(Token) * START_TOKEN_SIZE);
 	if (scanner->tokens == NULL) {
 		perror("scanner token array");
@@ -45,7 +46,6 @@ int init_scanner(Scanner *scanner, char *source) {
 	}
 
 	scanner->arr_token_size = START_TOKEN_SIZE;
-	scanner->scan_token = scan_token;
 
 	return 0;
 }
@@ -63,7 +63,7 @@ void deinit_scanner(Scanner *scanner) {
 	free(scanner->tokens);
 }
 
-void scan_tokens(Scanner *scanner) {
+int scan_tokens(Scanner *scanner) {
 	Literal literal;
 
 	scanner->start = 0;
@@ -77,6 +77,8 @@ void scan_tokens(Scanner *scanner) {
 	}
 
 	add_token(scanner, ENDOF, literal);
+
+	return scanner->error_code;
 }
 
 void print_tokens(Scanner *scanner) {
@@ -124,7 +126,7 @@ static void scan_token(Scanner *scanner) {
 				  } else {
 					  add_token(scanner, LESS, literal);
 				  } break;
-		case '>': //add_token(scanner, match(scanner, '=') ? GREATER_EQUAL : GREATER, literal);
+		case '>':
 				  if (match(scanner, '=')) {
 					  add_token(scanner, GREATER_EQUAL, literal);
 				  } else {
@@ -157,7 +159,7 @@ static void scan_token(Scanner *scanner) {
 			} else if (is_alpha(c)) {
 				identifier(scanner);
 			} else {
-				string(scanner);
+				report(&scanner->error_code, scanner->line, "Unexpected character.");
 			}
 			break;
 	}
@@ -239,8 +241,7 @@ static void string(Scanner *scanner) {
 	}
 
 	if (is_at_end(*scanner)) {
-		// TODO
-		//error_at_line(scanner->line, "Unterminated string.");
+		report(&scanner->error_code, scanner->line, "Unterminated string.");
 		return;
 	}
 

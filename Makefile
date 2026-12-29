@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra -Wpedantic -Wshadow -Wformat=2
 LDFLAGS = 
 DEBUG_FLAGS = -g -O0 -fsanitize=address,undefined -fno-omit-frame-pointer
 
-SRCS = scanner.c parser.c token_type.c token.c ast_printer.c interpreter.c lox.c map.c environment.c
+SRCS = scanner.c parser.c token_type.c token.c ast_printer.c interpreter.c lox.c map.c environment.c lox_error.c
 
 OBJ_DIR = obj/release
 OBJS = $(addprefix $(OBJ_DIR)/, $(SRCS:.c=.o))

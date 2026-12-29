@@ -2,7 +2,7 @@
 
 static int read_line(char **buf,  int *buf_size, int *buf_len);
 static int read_file(FILE *f, char *buf, long long *buf_size, long long *buf_len);
-static void run(char *source);
+static int run(char *source);
 static int run_file(const char *path);
 static int run_promt();
 static long long get_file_size(const char *filename);
@@ -37,7 +37,7 @@ static int read_file(FILE *f, char *buf, long long *buf_size, long long *buf_len
 	return c;
 }
 
-static void run(char *source) {
+static int run(char *source) {
 	int error_code;
 	Scanner scanner;
 	Parser parser;
@@ -45,10 +45,13 @@ static void run(char *source) {
 
 	error_code = init_scanner(&scanner, source);
 	if (error_code != 0) {
-		return;
+		return error_code;
 	}
 
-	scan_tokens(&scanner);
+	error_code = scan_tokens(&scanner);
+	if (error_code != 0) {
+		return error_code;
+	}
 	init_parser(&parser, scanner.tokens);
 	//print_tokens(&scanner);
 
@@ -58,6 +61,8 @@ static void run(char *source) {
 	interpret(&env, parser.statements, parser.stmt_len);
 
 	deinit_scanner(&scanner);
+
+	return 0;
 }
 
 static int run_file(const char *path) {
